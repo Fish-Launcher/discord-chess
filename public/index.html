@@ -1,1 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Platformer</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: #1e1f22;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      width: 100vw;
+      user-select: none;
+      font-family: "gg sans", sans-serif;
+    }
+    canvas {
+      display: block;
+      background: #2b2d31;
+      border: 3px solid #3f4147;
+      border-radius: 8px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      /* Scales cleanly inside any Discord Activity window */
+      width: min(94vw, 175vh);
+      height: auto;
+      max-height: 92vh;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas" width="800" height="400"></canvas>
+
+  <!-- Background music (place 'stereo madnes.mp3' inside the public/ folder if used) -->
+  <audio id="bgMusic" loop>
+    <source src="stereo madnes.mp3" type="audio/mpeg">
+    <source src="stereo madnes.mp3" type="audio/ogg">
+  </audio>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const gravity = 0.8;
+    const jumpStrength = -18;
+
+    class Player {
+      constructor() {
+        this.width = 30;
+        this.height = 30;
+        this.x = 50;
+        this.y = canvas.height - this.height - 10;
+        this.dy = 0;
+        this.onGround = false;
+      }
+      update() {
+        this.dy += gravity;
+        this.y += this.dy;
+        if (this.y + this.height > canvas.height - 10) {
+          this.y = canvas.height - 10 - this.height;
+          this.dy = 0;
+          this.onGround = true;
+        } else {
+          this.onGround = false;
+        }
+      }
+      jump() {
+        if (this.onGround) {
+          this.dy = jumpStrength;
+          this.onGround = false;
+        }
+      }
+      draw() {
+        ctx.fillStyle = 'white';
+        ctx.fillRect(this.x, this.y, this.width, this.height);
+
+        ctx.fillStyle = 'black';
+        const eyeRadius = 3;
+        const eyeOffsetX = 8;
+        const eyeOffsetY = 10;
+        ctx.beginPath();
+        ctx.arc(this.x + eyeOffsetX, this.y + eyeOffsetY, eyeRadius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(this.x + this.width - eyeOffsetX, this.y + eyeOffsetY, eyeRadius, 0, Math.PI * 2);
+        ctx.fill();
+        const smileX = this.x + this.width / 2;
+        const smileY = this.y + this.height - 10;
+        const smileRadius = 8;
+        ctx.beginPath();
+        ctx.arc(smileX, smileY, smileRadius, 0, Math.PI, false);
+        ctx.strokeStyle = 'black';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+      getRect() {
+        return { x: this.x, y: this.y, w: this.width, h: this.height };
+      }
+    }
+
+    class Spike {
+      constructor(x) {
+        this.width = 20;
+        this.height = 40;
+        this.x = x;
+        this.y = canvas.height - this.height - 10;
+      }
+      update(speed) {
+        this.x -= speed;
+      }
+      draw() {
+        ctx.fillStyle = '#ed4245';
+        ctx.beginPath();
+        ctx.moveTo(this.x, this.y + this.height);
+        ctx.lineTo(this.x + this.width / 2, this.y);
+        ctx.lineTo(this.x + this.width, this.y + this.height);
+        ctx.closePath();
+        ctx.fill();
+      }
+      getRect() {
+        return { x: this.x, y: this.y, w: this.width, h: this.height };
+      }
+    }
+
+    function rectsOverlap(r1, r2) {
+      return !(r1.x + r1.w < r2.x ||
+               r1.x > r2.x + r2.w ||
+               r1.y + r1.h < r2.y ||
+               r1.y > r2.y + r2.h);
+    }
+
+    let player = new Player();
+    let spikes = [];
+    let spikeTimer = 0;
+    let spikeInterval = getRandomInterval();
+    let gameSpeed = 4;
+
+    let gameOver = false;
+    let gameStarted = false;
+    let musicStarted = false;
+
+    let score = 0;
+    let highScore = parseInt(localStorage.getItem("highScore")) || 0;
+
+    function getRandomInterval() {
+      return Math.floor(Math.random() * 90) + 30;
+    }
+
+    function resetGame() {
+      score = 0;
+      player = new Player();
+      spikes = [];
+      spikeTimer = 0;
+      spikeInterval = getRandomInterval();
+      gameSpeed = 4;
+      gameOver = false;
+      gameStarted = false;
+    }
+
+    function update() {
+      if (gameOver || !gameStarted) return;
+
+      player.update();
+
+      spikeTimer++;
+      if (spikeTimer >= spikeInterval) {
+        spikeTimer = 0;
+        spikeInterval = getRandomInterval();
+        const x = canvas.width + 20;
+        spikes.push(new Spike(x));
+      }
+
+      for (let i = spikes.length - 1; i >= 0; i--) {
+        spikes[i].update(gameSpeed);
+
+        if (spikes[i].x + spikes[i].width < 0) {
+          spikes.splice(i, 1);
+          score++;
+
+          if (score > highScore) {
+            highScore = score;
+            localStorage.setItem("highScore", highScore);
+          }
+        }
+      }
+
+      for (let spike of spikes) {
+        if (rectsOverlap(player.getRect(), spike.getRect())) {
+          gameOver = true;
+        }
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = '#555';
+      ctx.fillRect(0, canvas.height - 10, canvas.width, 10);
+
+      player.draw();
+      for (let spike of spikes) {
+        spike.draw();
+      }
+
+      ctx.fillStyle = 'white';
+      ctx.font = '20px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Press SPACE, CLICK, or TAP to jump', canvas.width / 2, 30);
+
+      ctx.textAlign = 'right';
+      ctx.fillText("Score: " + score, canvas.width - 20, 30);
+      ctx.fillText("High Score: " + highScore, canvas.width - 20, 55);
+
+      if (!gameStarted && !gameOver) {
+        ctx.fillStyle = 'white';
+        ctx.font = '28px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Press SPACE, CLICK, or TAP to Start', canvas.width / 2, canvas.height / 2);
+      }
+
+      if (gameOver) {
+        ctx.fillStyle = 'white';
+        ctx.font = '36px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Game Over', canvas.width / 2, canvas.height / 2);
+        ctx.font = '20px sans-serif';
+        ctx.fillText('Click, Tap, or Press SPACE to Restart', canvas.width / 2, canvas.height / 2 + 30);
+      }
+    }
+
+    function loop() {
+      update();
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    function handleJumpOrRestart() {
+      if (!musicStarted) {
+        const bg = document.getElementById('bgMusic');
+        bg.play().catch(() => {});
+        musicStarted = true;
+      }
+
+      if (!gameStarted) {
+        gameStarted = true;
+        return;
+      }
+
+      if (!gameOver) {
+        player.jump();
+      } else {
+        resetGame();
+        gameStarted = true;
+      }
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space') {
+        e.preventDefault();
+        handleJumpOrRestart();
+      }
+    });
+
+    canvas.addEventListener("mousedown", (e) => {
+      e.preventDefault();
+      handleJumpOrRestart();
+    });
+
+    canvas.addEventListener("touchstart", (e) => {
+      e.preventDefault();
+      handleJumpOrRestart();
+    });
+
+    loop();
+  </script>
+
+  <!-- Connect to Discord Activity SDK -->
+  <script type="module">
+    import { DiscordSDK } from "https://esm.sh";
+
+    try {
+      const discordSdk = new DiscordSDK("1577876869796331580");
+      await discordSdk.ready();
+      console.log("Discord Activity ready!");
+    } catch (e) {
+      console.warn("Running outside Discord:", e);
+    }
+  </script>
+</body>
+</html>
 
