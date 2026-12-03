@@ -111,15 +111,16 @@ button:active {
 }
 
 /* Responsive Game Layout (Fits any Discord window height) */
+/* Responsive Game Layout */
 #app {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 8px;
   height: 100%;
   max-height: 100vh;
-  --board-size: min(64vh, 82vw, 440px);
+  --board-size: min(76vh, 92vw, 680px);
 }
 
 header {
