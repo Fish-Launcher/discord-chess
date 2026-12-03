@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Discord Chess</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <!-- Main Menu Overlay -->
+  <div id="menu-screen" class="overlay">
+    <div class="menu-card">
+      <div class="menu-icon">♞</div>
+      <h1>Discord Chess</h1>
+      <p>Choose your game mode</p>
+      <div class="menu-buttons">
+        <button id="menu-bot" class="primary-btn">🤖 Play vs Bot</button>
+        <button id="menu-pvp" class="secondary-btn">👥 Play vs Friend</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Screen -->
+  <div id="app" class="hidden">
+    <header>
+      <button id="btn-menu" class="small-btn">← Menu</button>
+      <span id="status">White's turn</span>
+      <button id="btn-reset" class="small-btn">↻ Restart</button>
+    </header>
+
+    <div class="player-tag" id="top-player">Black: Waiting...</div>
+
+    <div id="board"></div>
+
+    <div class="player-tag" id="bottom-player">White: Waiting...</div>
+  </div>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
